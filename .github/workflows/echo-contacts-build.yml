@@ -1,0 +1,37 @@
+name: Echo PC Contacts build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [echo-contacts]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+          cache: pnpm
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+          run_install: false
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type-check web app
+        run: pnpm exec nx lint:types web
+      - name: Build web app
+        run: pnpm exec nx build web
+      - name: Package build artifact
+        run: tar -czf echo-element-web-${GITHUB_SHA}.tar.gz -C apps/web webapp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echo-element-web-${{ github.sha }}
+          path: echo-element-web-${{ github.sha }}.tar.gz
+          if-no-files-found: error
