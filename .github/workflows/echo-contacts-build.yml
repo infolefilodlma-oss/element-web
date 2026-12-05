@@ -24,9 +24,9 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
       - name: Type-check web app
-        run: pnpm exec nx lint:types web
+        run: pnpm exec nx lint:types element-web
       - name: Build web app
-        run: pnpm exec nx build web
+        run: pnpm exec nx build element-web
       - name: Package build artifact
         run: tar -czf echo-element-web-${GITHUB_SHA}.tar.gz -C apps/web webapp
       - uses: actions/upload-artifact@v4
