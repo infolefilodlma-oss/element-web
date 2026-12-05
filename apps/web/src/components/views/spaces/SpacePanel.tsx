@@ -30,6 +30,7 @@ import {
     VideoCallSolidIcon,
     PlusIcon,
     ChevronRightIcon,
+    UserProfileSolidIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { useCreateAutoDisposedViewModel, UserMenu } from "@element-hq/web-shared-components";
 
@@ -180,6 +181,26 @@ const HomeButton: React.FC<MetaSpaceButtonProps> = ({ selected, isPanelCollapsed
     );
 };
 
+const ContactsButton: React.FC<Pick<MetaSpaceButtonProps, "isPanelCollapsed">> = ({ isPanelCollapsed }) => (
+    <li
+        className={classNames("mx_SpaceItem", {
+            collapsed: isPanelCollapsed,
+        })}
+        role="treeitem"
+        aria-selected={false}
+    >
+        <SpaceButton
+            data-testid="contacts-button"
+            spaceKey="echo-contacts"
+            label={_t("common|people")}
+            isNarrow={isPanelCollapsed}
+            size="32px"
+            icon={<UserProfileSolidIcon />}
+            onClick={() => defaultDispatcher.dispatch({ action: Action.CreateChat })}
+        />
+    </li>
+);
+
 const OrphansButton: React.FC<MetaSpaceButtonProps> = ({ selected, isPanelCollapsed }) => {
     const sdkContext = useContext(SDKContext);
     return (
@@ -307,6 +328,7 @@ const InnerSpacePanel = React.memo<IInnerSpacePanelProps>(
                 aria-label={_t("common|spaces")}
             >
                 {metaSpacesSection}
+                <ContactsButton isPanelCollapsed={isPanelCollapsed} />
                 {invites.map((s) => (
                     <SpaceItem
                         key={s.roomId}
