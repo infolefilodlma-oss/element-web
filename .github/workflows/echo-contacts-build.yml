@@ -25,6 +25,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Type-check web app
         run: pnpm exec nx lint:types element-web
+      - name: Test Contacts space panel
+        run: pnpm exec vitest run apps/web/src/components/views/spaces/SpacePanel.test.tsx
       - name: Build web app
         run: pnpm exec nx build element-web
       - name: Package build artifact

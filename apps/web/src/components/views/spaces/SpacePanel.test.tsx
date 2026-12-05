@@ -161,7 +161,7 @@ describe("<SpacePanel />", () => {
                 .getByRole("button", { name: /^(?!Options$).*/ }) // filter out the 'options' buttons within the buttons
                 .getAttribute("aria-label"),
         );
-        expect(metaSpaceLabels).toEqual(["Home", "Other rooms", "Conferences"]);
+        expect(metaSpaceLabels).toEqual(["Home", "Other rooms", "Conferences", "Contacts"]);
 
         spySettingsStore.mockRestore();
     });
@@ -184,6 +184,20 @@ describe("<SpacePanel />", () => {
             fireEvent.click(screen.getByTestId("create-space-button"));
             expect(screen.getByTestId("create-space-button")).toBeVisible();
         });
+    });
+
+    it("renders Contacts and opens the native create chat action", () => {
+        const dispatch = vi.spyOn(defaultDispatcher, "dispatch");
+        render(<SpacePanel />);
+
+        const contactsButton = screen.getByTestId("contacts-button");
+        expect(contactsButton).toHaveAttribute("aria-label", "Contacts");
+        expect(contactsButton).toHaveClass("mx_SpaceButton_contacts");
+
+        fireEvent.click(contactsButton);
+        expect(dispatch).toHaveBeenCalledWith({ action: Action.CreateChat });
+
+        dispatch.mockRestore();
     });
 
     it("should allow rearranging via drag and drop", async () => {

@@ -191,8 +191,9 @@ const ContactsButton: React.FC<Pick<MetaSpaceButtonProps, "isPanelCollapsed">> =
     >
         <SpaceButton
             data-testid="contacts-button"
+            className="mx_SpaceButton_contacts"
             spaceKey="echo-contacts"
-            label={_t("common|people")}
+            label="Contacts"
             isNarrow={isPanelCollapsed}
             size="32px"
             icon={<UserProfileSolidIcon />}
