@@ -25,6 +25,7 @@ import SettingsStore from "../../../settings/SettingsStore";
 import UnwrappedSpacePanel from "./SpacePanel";
 import defaultDispatcher from "../../../dispatcher/dispatcher";
 import { Action } from "../../../dispatcher/actions";
+import { Filter } from "../../dialogs/spotlight/Filter";
 
 // DND test utilities based on
 // https://github.com/colinrobertbrooks/react-beautiful-dnd-test-utils/issues/18#issuecomment-1373388693
@@ -186,16 +187,19 @@ describe("<SpacePanel />", () => {
         });
     });
 
-    it("renders Contacts and opens the native create chat action", () => {
+    it("renders People and opens the native people spotlight", () => {
         const dispatch = vi.spyOn(defaultDispatcher, "dispatch");
         render(<SpacePanel />);
 
-        const contactsButton = screen.getByTestId("contacts-button");
-        expect(contactsButton).toHaveAttribute("aria-label", "Contacts");
-        expect(contactsButton).toHaveClass("mx_SpaceButton_contacts");
+        const peopleButton = screen.getByTestId("people-button");
+        expect(peopleButton).toHaveAttribute("aria-label", "Personnes");
+        expect(peopleButton).toHaveClass("mx_SpaceButton_people");
 
-        fireEvent.click(contactsButton);
-        expect(dispatch).toHaveBeenCalledWith({ action: Action.CreateChat });
+        fireEvent.click(peopleButton);
+        expect(dispatch).toHaveBeenCalledWith({
+            action: Action.OpenSpotlight,
+            initialFilter: Filter.People,
+        });
 
         dispatch.mockRestore();
     });

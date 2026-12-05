@@ -65,6 +65,8 @@ import { useDispatcher } from "../../../hooks/useDispatcher";
 import defaultDispatcher from "../../../dispatcher/dispatcher";
 import { type ActionPayload } from "../../../dispatcher/payloads";
 import { Action } from "../../../dispatcher/actions";
+import { type OpenSpotlightPayload } from "../../../dispatcher/payloads/OpenSpotlightPayload";
+import { Filter } from "../dialogs/spotlight/Filter";
 import { type NotificationState } from "../../../stores/notifications/NotificationState";
 import { KeyBindingAction } from "../../../accessibility/KeyboardShortcuts";
 import { getKeyBindingsManager } from "../../../KeyBindingsManager";
@@ -190,14 +192,19 @@ const ContactsButton: React.FC<Pick<MetaSpaceButtonProps, "isPanelCollapsed">> =
         aria-selected={false}
     >
         <SpaceButton
-            data-testid="contacts-button"
-            className="mx_SpaceButton_contacts"
+            data-testid="people-button"
+            className="mx_SpaceButton_people"
             spaceKey="echo-contacts"
-            label="Contacts"
+            label="Personnes"
             isNarrow={isPanelCollapsed}
             size="32px"
             icon={<UserProfileSolidIcon />}
-            onClick={() => defaultDispatcher.dispatch({ action: Action.CreateChat })}
+            onClick={() =>
+                defaultDispatcher.dispatch<OpenSpotlightPayload>({
+                    action: Action.OpenSpotlight,
+                    initialFilter: Filter.People,
+                })
+            }
         />
     </li>
 );
