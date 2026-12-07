@@ -192,7 +192,7 @@ describe("<SpacePanel />", () => {
         render(<SpacePanel />);
 
         const peopleButton = screen.getByTestId("people-button");
-        expect(peopleButton).toHaveAttribute("aria-label", "Personnes");
+        expect(peopleButton).toHaveAttribute("aria-label", "Contacts");
         expect(peopleButton).toHaveClass("mx_SpaceButton_people");
 
         fireEvent.click(peopleButton);
