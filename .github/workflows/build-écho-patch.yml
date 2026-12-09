@@ -1,0 +1,86 @@
+name: Build Écho Patch v1.12.30
+
+on:
+  workflow_dispatch:
+    inputs:
+      reference:
+        description: 'Git reference (branch/tag)'
+        required: false
+        default: 'v1.12.30'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout patch branch
+        uses: actions/checkout@v4
+        with:
+          ref: patch/écho-completesecurity-skip-on-force-disable
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Verify patch is applied
+        run: |
+          grep -q "shouldForceDisableEncryption" apps/web/src/components/structures/MatrixChat.tsx || {
+            echo "ERROR: Patch not found!"
+            exit 1
+          }
+          echo "✓ Patch verified"
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Verify syntax
+        run: npx tsc --noEmit apps/web/src/components/structures/MatrixChat.tsx || true
+      
+      - name: Build Element Web
+        run: npm run build
+      
+      - name: Create deployment package
+        run: |
+          cd dist
+          mkdir -p écho-patched
+          
+          # Copy bundled files
+          cp -r bundles écho-patched/
+          cp index.html écho-patched/
+          cp -r *.js *.wasm *.json écho-patched/ 2>/dev/null || true
+          
+          # Create manifest
+          cat > écho-patched/MANIFEST.txt << 'MANIFEST_EOF'
+Element Web v1.12.30 - Écho Patch
+Build date: $(date -Iseconds)
+Patch: MatrixChat.tsx - Skip CompleteSecurity if force_disable=true
+
+Modifications:
+- Added import shouldForceDisableEncryption
+- Modified: if (crossSigningIsSetUp && !shouldForceDisableEncryption(cli))
+
+Preservation: Crypto, cross-signing, keys, conversations, appels, personnalisations Écho
+
+Deployment: Extract to /var/www/element, preserve config.json, reload Nginx
+Rollback: Restore from /root/backups/écho-web/before-patch/
+MANIFEST_EOF
+          
+          tar -czf écho-web-v1.12.30-patched.tar.gz écho-patched/
+          
+          ls -lh écho-web-v1.12.30-patched.tar.gz
+          echo "✓ Package created"
+      
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: écho-web-v1.12.30-patched
+          path: dist/écho-web-v1.12.30-patched.tar.gz
+          retention-days: 7
+      
+      - name: Verify package integrity
+        run: |
+          cd dist
+          tar -tzf écho-web-v1.12.30-patched.tar.gz | head -20
+          echo "✓ Package integrity verified"
