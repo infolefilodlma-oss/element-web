@@ -1,29 +1,35 @@
 name: Build Écho Patch v1.12.30
 
 on:
-  workflow_dispatch:
-    inputs:
-      reference:
-        description: 'Git reference (branch/tag)'
-        required: false
-        default: 'v1.12.30'
+  workflow_dispatch: {}
+
+env:
+  NX_DEFAULT_OUTPUT_STYLE: stream-without-prefixes
+
+permissions: {}
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
     
     steps:
       - name: Checkout patch branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: patch/écho-completesecurity-skip-on-force-disable
+          persist-credentials: false
       
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: '18'
-          cache: 'npm'
-      
+          node-version: "lts/*"
+          cache: pnpm
+
       - name: Verify patch is applied
         run: |
           grep -q "shouldForceDisableEncryption" apps/web/src/components/structures/MatrixChat.tsx || {
@@ -31,30 +37,42 @@ jobs:
             exit 1
           }
           echo "✓ Patch verified"
-      
+
+      - name: Fetch layered build
+        id: layered
+        run: |
+          ./scripts/layered.sh
+          VERSION=$(scripts/get-version-from-git.sh)
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "Build version: ${VERSION}"
+
+      - name: Copy config
+        working-directory: apps/web
+        run: cp element.io/develop/config.json config.json
+
       - name: Install dependencies
-        run: npm ci
-      
-      - name: Verify syntax
-        run: npx tsc --noEmit apps/web/src/components/structures/MatrixChat.tsx || true
-      
+        run: pnpm ci
+
       - name: Build Element Web
-        run: npm run build
+        working-directory: apps/web
+        env:
+          CI_PACKAGE: true
+          VERSION: ${{ steps.layered.outputs.version }}
+        run: pnpm run build
       
       - name: Create deployment package
+        env:
+          VERSION: ${{ steps.layered.outputs.version }}
         run: |
-          cd dist
-          mkdir -p écho-patched
-          
-          # Copy bundled files
-          cp -r bundles écho-patched/
-          cp index.html écho-patched/
-          cp -r *.js *.wasm *.json écho-patched/ 2>/dev/null || true
-          
+          PACKAGE_DIR="écho-web-${VERSION}-patched"
+          mkdir -p "${PACKAGE_DIR}"
+
+          # Copy compiled webapp
+          cp -r apps/web/webapp/* "${PACKAGE_DIR}/"
+
           # Create manifest
-          cat > écho-patched/MANIFEST.txt << 'MANIFEST_EOF'
+          cat > "${PACKAGE_DIR}/MANIFEST.txt" << 'MANIFEST_EOF'
 Element Web v1.12.30 - Écho Patch
-Build date: $(date -Iseconds)
 Patch: MatrixChat.tsx - Skip CompleteSecurity if force_disable=true
 
 Modifications:
@@ -66,21 +84,22 @@ Preservation: Crypto, cross-signing, keys, conversations, appels, personnalisati
 Deployment: Extract to /var/www/element, preserve config.json, reload Nginx
 Rollback: Restore from /root/backups/écho-web/before-patch/
 MANIFEST_EOF
-          
-          tar -czf écho-web-v1.12.30-patched.tar.gz écho-patched/
-          
-          ls -lh écho-web-v1.12.30-patched.tar.gz
-          echo "✓ Package created"
+
+          tar -czf "${PACKAGE_DIR}.tar.gz" "${PACKAGE_DIR}"
+          ls -lh "${PACKAGE_DIR}.tar.gz"
+          echo "✓ Package created: ${PACKAGE_DIR}.tar.gz"
       
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: écho-web-v1.12.30-patched
-          path: dist/écho-web-v1.12.30-patched.tar.gz
+          name: écho-web-patched
+          path: écho-web-*.tar.gz
           retention-days: 7
       
       - name: Verify package integrity
+        env:
+          VERSION: ${{ steps.layered.outputs.version }}
         run: |
-          cd dist
-          tar -tzf écho-web-v1.12.30-patched.tar.gz | head -20
+          PACKAGE_NAME="écho-web-${VERSION}-patched.tar.gz"
+          tar -tzf "${PACKAGE_NAME}" | head -20
           echo "✓ Package integrity verified"
