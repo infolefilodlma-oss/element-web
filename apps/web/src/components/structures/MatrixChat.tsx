@@ -124,6 +124,7 @@ import { findDMForUser } from "../../utils/dm/findDMForUser";
 import { sanitizeHtmlText } from "../../HtmlUtils";
 import { NotificationLevel } from "../../stores/notifications/NotificationLevel";
 import { type UserTab } from "../views/dialogs/UserTab";
+import { shouldForceDisableEncryption } from "../../utils/crypto/shouldForceDisableEncryption";
 import { shouldSkipSetupEncryption } from "../../utils/crypto/shouldSkipSetupEncryption";
 import { Filter } from "../views/dialogs/spotlight/Filter";
 import { SessionLockStolenView } from "./auth/SessionLockStolenView";
@@ -429,9 +430,10 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
             return;
         }
 
-        if (crossSigningIsSetUp) {
+        if (crossSigningIsSetUp && !shouldForceDisableEncryption(cli)) {
             // if the user has previously set up cross-signing, verify this device so we can fetch the
             // private keys.
+            // Skip CompleteSecurity if force_disable is true (encryption disabled in config)
 
             this.setStateForNewView({ view: Views.COMPLETE_SECURITY });
         } else if (!(await shouldSkipSetupEncryption(cli))) {
