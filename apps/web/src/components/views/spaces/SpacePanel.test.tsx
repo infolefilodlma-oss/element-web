@@ -162,7 +162,7 @@ describe("<SpacePanel />", () => {
                 .getByRole("button", { name: /^(?!Options$).*/ }) // filter out the 'options' buttons within the buttons
                 .getAttribute("aria-label"),
         );
-        expect(metaSpaceLabels).toEqual(["Home", "Other rooms", "Conferences", "Personnes"]);
+        expect(metaSpaceLabels).toEqual(["Home", "Other rooms", "Conferences", "Contacts"]);
 
         spySettingsStore.mockRestore();
     });
