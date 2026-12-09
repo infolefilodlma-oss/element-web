@@ -2,11 +2,15 @@ name: Build Écho Patch v1.12.30
 
 on:
   workflow_dispatch: {}
+  push:
+    branches:
+      - 'patch/écho-completesecurity-skip-on-force-disable'
 
 env:
   NX_DEFAULT_OUTPUT_STYLE: stream-without-prefixes
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   build:
